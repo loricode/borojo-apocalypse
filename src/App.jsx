@@ -1,5 +1,8 @@
-import GameCanvas from "./components/GameCanvas";
+import { lazy, Suspense } from "react";
 import "./index.css";
+
+const GameCanvas = lazy(() => import("./components/GameCanvas"));
+
 
  function App() {
   return (
@@ -32,8 +35,10 @@ import "./index.css";
           <strong>ACTIVO</strong>
         </div>
       </section>
-
+  <Suspense fallback={<div>Cargando BIOHAZARD...</div>}>
        <GameCanvas /> 
+  
+  </Suspense>
 
       <div className="game-footer">
         <span>WASD / FLECHAS PARA CONDUCIR</span>
