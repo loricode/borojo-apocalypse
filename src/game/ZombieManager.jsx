@@ -6,6 +6,7 @@ import { useFrame } from "@react-three/fiber";
 import Zombie from "./Zombie";
 
 const LANES = [-4, 0, 4];
+const MAX_ZOMBIES = 5;
 
 export default function ZombieManager({ controls }) {
   const [zombies, setZombies] = useState([]);
@@ -31,10 +32,11 @@ export default function ZombieManager({ controls }) {
       (game.distance || 0) / 1500,
       0.8
     );
-
+  
     const spawnInterval = 2.5 - difficulty;
 
-    if (timer.current >= spawnInterval) {
+    if (timer.current >= spawnInterval &&
+  zombies.length < MAX_ZOMBIES) {
       timer.current = 0;
 
       const lane =

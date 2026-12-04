@@ -6,8 +6,8 @@ import World from "../game/World";
 import Car from "../game/Car";
 import ZombieManager from "../game/ZombieManager";
 import MissileSystem from "../game/MissileSystem";
-import Borojo from "../game/Borojo";
 import BorojoManager from "../game/BorojoManager";
+import useDeviceQuality from "../game/useDeviceQuality";
 
 function FollowCamera({ controls }) {
 
@@ -61,13 +61,12 @@ function GameScene({ controls, onUpdate }) {
   const [ammo, setAmmo] = useState(0);
 
   const addAmmo = (amount) => {
-  const current = controls.current.missiles || 0;
-  const total = current + amount;
+    const current = controls.current.missiles || 0;
+    const total = current + amount;
 
-  controls.current.missiles = total;
-  setAmmo(total);
-};
-
+    controls.current.missiles = total;
+    setAmmo(total);
+  };
 
   return (
     <>
@@ -99,7 +98,7 @@ function GameScene({ controls, onUpdate }) {
 
 export default function GameCanvas() {
 
-
+  const quality = useDeviceQuality();
 
   const controls = useRef({
     left: false,
@@ -114,8 +113,6 @@ export default function GameCanvas() {
     missiles: 0,
     zombies: []
   });
-
-
 
   const [hud, setHud] = useState({
     speed: 65,
@@ -157,10 +154,17 @@ export default function GameCanvas() {
     <>
       <div className="game-container">
         <Canvas
-          dpr={[1, 1.5]}
+          shadows={quality.shadows}
+          dpr={quality.pixelRatio}
+          gl={{
+            antialias: !quality.mobile,
+            powerPreference: "high-performance",
+            alpha: false,
+            stencil: false
+          }}
           camera={{
-            position: [0, 5.5, 9],
-            fov: 65
+            position: [0, 5, 10],
+            fov: 60
           }}
         >
           <GameScene

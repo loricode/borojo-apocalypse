@@ -53,7 +53,7 @@ export default function World({ controls }) {
         args={["#102b35", 35, 125]}
       />
 
-      <ambientLight intensity={0.7} />
+      <ambientLight intensity={1.4} />
 
       <hemisphereLight
         args={["#8bb9ce", "#17241b", 1.1]}

@@ -1,10 +1,14 @@
 import { lazy, Suspense } from "react";
 import "./index.css";
 
+
 const GameCanvas = lazy(() => import("./components/GameCanvas"));
 
 
  function App() {
+
+  
+
   return (
     <main className="game-screen">
 
