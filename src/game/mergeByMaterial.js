@@ -1,4 +1,4 @@
-import { Group, Mesh } from "three";
+import { BufferAttribute, Group, Mesh } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 /**
@@ -37,7 +37,7 @@ export default function mergeByMaterial(scene, { shadows = false } = {}) {
           }));
 
     for (const { material, geometry } of parts) {
-      const geo = geometry.clone().applyMatrix4(object.matrixWorld);
+      const geo = toFloat(geometry.clone()).applyMatrix4(object.matrixWorld);
       if (!groups.has(material)) groups.set(material, []);
       groups.get(material).push(geo);
     }
@@ -66,6 +66,27 @@ export default function mergeByMaterial(scene, { shadows = false } = {}) {
   geometriesDispose(groups);
   cache.set(scene, result);
   return result;
+}
+
+// Los .glb comprimidos (KHR_mesh_quantization) guardan posiciones y normales
+// como enteros normalizados. Hay que pasarlos a float antes de transformarlos
+// a coordenadas de mundo: si no, los valores fuera de [-1, 1] se recortan.
+function toFloat(geometry) {
+  for (const name of Object.keys(geometry.attributes)) {
+    const attr = geometry.attributes[name];
+    if (attr.array instanceof Float32Array && !attr.isInterleavedBufferAttribute) continue;
+
+    const { count, itemSize } = attr;
+    const out = new Float32Array(count * itemSize);
+    for (let i = 0; i < count; i++) {
+      out[i * itemSize] = attr.getX(i);
+      if (itemSize > 1) out[i * itemSize + 1] = attr.getY(i);
+      if (itemSize > 2) out[i * itemSize + 2] = attr.getZ(i);
+      if (itemSize > 3) out[i * itemSize + 3] = attr.getW(i);
+    }
+    geometry.setAttribute(name, new BufferAttribute(out, itemSize));
+  }
+  return geometry;
 }
 
 // Todas las geometrías deben tener los mismos atributos e índices

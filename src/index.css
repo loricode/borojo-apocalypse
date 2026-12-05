@@ -103,40 +103,166 @@ body {
   pointer-events: none;
 }
 
-.mobile-controls {
-  position: absolute;
-  bottom: 55px;
-  left: 20px;
-  right: 20px;
-  display: flex;
-  justify-content: space-between;
-  pointer-events: none;
+/* ===== Mando táctil ===== */
+
+/* Juego: nada de seleccionar texto, menú de copiar, lupa ni zoom por toque */
+.game-screen {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.mobile-group {
-  display: flex;
-  gap: 14px;
-}
-
-.mobile-controls button.fire {
-  border-color: #ff3c6e;
-  color: #ff3c6e;
-}
-
-.mobile-controls button {
-  pointer-events: auto;
-  width: 65px;
-  height: 65px;
-  border-radius: 50%;
-  border: 2px solid #00eaff;
-  background: #07182bc9;
-  color: #00eaff;
-  font-size: 25px;
+.game-container canvas {
   touch-action: none;
 }
 
-@media (min-width: 800px) {
-  .mobile-controls {
+.touch-controls {
+  position: absolute;
+  z-index: 7;
+  left: max(16px, env(safe-area-inset-left));
+  right: max(16px, env(safe-area-inset-right));
+  bottom: calc(52px + env(safe-area-inset-bottom));
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  pointer-events: none;
+}
+
+.touch-controls * {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: none;
+}
+
+/* Cruceta: una pieza con dos mitades */
+.dpad {
+  pointer-events: auto;
+  display: flex;
+  align-items: stretch;
+  width: 168px;
+  height: 76px;
+  border-radius: 38px;
+  border: 2px solid #00eaff;
+  background: #07182bd9;
+  box-shadow: 0 0 14px #00eaff44, inset 0 0 12px #00eaff22;
+  overflow: hidden;
+}
+
+.dpad-half {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  color: #00eaff;
+  transition: background 0.08s, color 0.08s, transform 0.08s;
+}
+
+.dpad-half svg {
+  display: block;
+  filter: drop-shadow(0 0 4px #00eaffaa);
+}
+
+.dpad-divider {
+  width: 2px;
+  margin: 14px 0;
+  background: #00eaff55;
+}
+
+.dpad[data-side="left"] .dpad-left,
+.dpad[data-side="right"] .dpad-right {
+  background: #00eaff33;
+  color: #ffffff;
+  transform: scale(0.94);
+}
+
+/* Botones de acción redondos */
+.action-group {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+}
+
+.action-btn {
+  pointer-events: auto;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 70px;
+  height: 70px;
+  padding: 0;
+  margin: 0;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  background: radial-gradient(circle at 50% 35%, #12304a 0%, #07182b 70%);
+  box-shadow: 0 0 14px color-mix(in srgb, currentColor 35%, transparent);
+  font: inherit;
+  line-height: 0;
+  cursor: pointer;
+  transition: transform 0.08s, background 0.08s, box-shadow 0.08s;
+}
+
+.action-btn svg {
+  display: block;
+  filter: drop-shadow(0 0 4px currentColor);
+}
+
+.action-btn.is-pressed {
+  transform: scale(0.9);
+  background: radial-gradient(circle at 50% 50%, #1d4a6b 0%, #0a2238 75%);
+  box-shadow: 0 0 22px currentColor;
+}
+
+.action-boost {
+  color: #ffb020;
+}
+
+.action-fire {
+  width: 84px;
+  height: 84px;
+  color: #ff3c6e;
+}
+
+.action-fire.is-empty {
+  color: #a8566f;          /* sin munición: apagado pero legible */
+  box-shadow: none;
+}
+
+.action-fire.is-empty .action-badge {
+  background: #4a2633;
+  box-shadow: none;
+}
+
+/* Munición sobre el botón de disparo */
+.action-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: #ff3c6e;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1;
+  box-shadow: 0 0 8px #ff3c6e;
+}
+
+/* En pantallas táctiles sobran las teclas del pie */
+@media (hover: none) {
+  .game-footer span:first-child {
+    display: none;
+  }
+}
+
+/* En escritorio con ratón no hace falta el mando */
+@media (hover: hover) and (pointer: fine) {
+  .touch-controls {
     display: none;
   }
 }
@@ -186,7 +312,7 @@ body {
 
 @media (max-width: 600px) {
   .live-hud {
-    bottom: 130px;
+    bottom: calc(150px + env(safe-area-inset-bottom));
     left: 10px;
     flex-direction: column;
     gap: 5px;

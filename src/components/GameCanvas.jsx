@@ -2,6 +2,7 @@
 import { memo, Suspense, useEffect, useRef, useState } from "react";
 import { useProgress } from "@react-three/drei";
 import LoadingScreen from "./LoadingScreen";
+import TouchControls from "./TouchControls";
 import { Canvas, useFrame } from "@react-three/fiber";
 
 import World from "../game/World";
@@ -110,26 +111,6 @@ const GameScene = memo(function GameScene({ controls, onUpdate }) {
   );
 });
 
-// Botón táctil que mantiene un flag activo mientras se presiona
-function HoldButton({ controls, flag, label, aria, className }) {
-  const set = (value) => () => {
-    controls.current[flag] = value;
-  };
-
-  return (
-    <button
-      className={className}
-      aria-label={aria ?? label}
-      onPointerDown={set(true)}
-      onPointerUp={set(false)}
-      onPointerLeave={set(false)}
-      onPointerCancel={set(false)}
-    >
-      {label}
-    </button>
-  );
-}
-
 // Progreso real de descarga de los modelos 3D (corredor, mundo, zombie, borojó)
 function ModelsLoading() {
   const { active, progress } = useProgress();
@@ -229,28 +210,7 @@ export default function GameCanvas() {
 
         <ModelsLoading />
 
-        <div className="mobile-controls">
-          <div className="mobile-group">
-            <HoldButton controls={controls} flag="left" label="◀" />
-            <HoldButton controls={controls} flag="right" label="▶" />
-          </div>
-
-          <div className="mobile-group">
-            <button
-              aria-label="Turbo"
-              onPointerDown={() => controls.current.boost = 3}
-            >
-              ⚡
-            </button>
-            <HoldButton
-              controls={controls}
-              flag="firing"
-              label="✸"
-              aria="Disparar"
-              className="fire"
-            />
-          </div>
-        </div>
+        <TouchControls controls={controls} missiles={hud.missiles} />
       </div>
 
       <div className="live-hud">

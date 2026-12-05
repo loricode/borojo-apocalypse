@@ -13,6 +13,7 @@
 - [x] 2.2 Sustituir `Car` por `Runner` en `GameCanvas.jsx` y renombrar `carX` → `playerX`
 - [x] 2.3 Cámara de tercera persona y radio de colisión de zombies adaptado a una persona
 - [x] 2.4 Botón táctil de disparo y textos de controles
+- [x] 2.4i Mando táctil (`TouchControls.jsx`): cruceta deslizable, botones de acción multitáctiles con captura de puntero, iconos SVG centrados, munición en el botón de disparo, vibración, sin selección de texto ni menú de copiar
 - [x] 2.4b Corregir: Espacio activaba el turbo además de disparar; el turbo pasa a W / ↑ / Shift
 - [x] 2.4c Borojó futurista `crear_borojo.py`: fruto con texturas horneadas en Cycles (color, emisión de vetas, normal 1024 px), cáliz, base tecnológica y anillos `Anillo_A`/`Anillo_B` que giran en el juego (5 500 triángulos, 646 KB)
 - [x] 2.4d Pantalla de carga centrada y animada (`LoadingScreen.jsx`) con el progreso real de descarga de los modelos (`useProgress`)
@@ -28,7 +29,7 @@
 - [x] 3.1 `mergeByMaterial.js` aplicado al mundo y a los zombies
 - [x] 3.2 Quitar `pointLight` de borojó y proyectiles; reducir segmentos de sus esferas
 - [x] 3.3 `useDeviceQuality` síncrono, sin sombras y `dpr` ≤ 0.85 en móvil
-- [ ] 3.4 Comprimir los `.glb` con `@gltf-transform/cli` (Meshopt o Draco) y medir la descarga
+- [x] 3.4 Comprimir los `.glb` con `npm run models:optimize` (`scripts/optimize-models.mjs`: Meshopt + WebP): descarga de modelos 2.78 MB → 665 KB, medida en el navegador; `mergeByMaterial` pasa a float los atributos cuantizados
 - [x] 3.5 Reducir triángulos del mundo: `optimizar_mundo.py` genera `BIOHAZARD_WORLD_V3_OPT.glb` (91 456 → 21 467 triángulos, 2.9 MB → 1.1 MB)
 - [x] 3.6 Reutilizar zombies, borojós y proyectiles con un pool (`pool.js`) en lugar de montar/desmontar componentes React
 - [x] 3.7 Quitar el estado `ammo` de `GameScene` y memorizar la escena para que la HUD no la re-renderice; munición visible en la HUD

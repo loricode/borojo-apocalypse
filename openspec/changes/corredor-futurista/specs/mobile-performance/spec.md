@@ -45,3 +45,21 @@ La calidad gráfica (sombras, resolución) MUST calcularse antes de crear el `<C
 #### Scenario: Abrir en un celular
 - **WHEN** el juego se abre en un dispositivo táctil
 - **THEN** el renderer se crea sin mapa de sombras y con `dpr` ≤ 0.85
+
+### Requirement: Modelos comprimidos
+Los `.glb` servidos en `public/models/` MUST estar comprimidos con `npm run models:optimize` (Meshopt para geometría, WebP para texturas), y la descarga total de modelos de una partida MUST ser menor que 1 MB.
+
+#### Scenario: Primera carga en celular
+- **WHEN** el juego se abre sin caché
+- **THEN** la suma de los `.glb` descargados es menor que 1 MB y los modelos se ven igual que sin comprimir
+
+### Requirement: Mando táctil
+En pantallas táctiles el juego MUST mostrar un mando con cruceta izquierda/derecha deslizable y botones de turbo y disparo que funcionen a la vez; mantener pulsado cualquier control MUST NOT seleccionar texto ni abrir menús del sistema.
+
+#### Scenario: Pulsación larga
+- **WHEN** el jugador mantiene pulsada la cruceta y el disparo durante varios segundos
+- **THEN** el corredor se mueve y dispara, y no aparece selección de texto, lupa ni menú de copiar
+
+#### Scenario: Cambiar de lado sin levantar el dedo
+- **WHEN** el jugador desliza el pulgar de la mitad izquierda a la derecha de la cruceta
+- **THEN** el corredor cambia de dirección sin soltar el control
