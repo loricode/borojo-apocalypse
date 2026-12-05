@@ -1,4 +1,4 @@
-import { BufferAttribute, Group, Mesh } from "three";
+import { BufferAttribute, Group, Matrix3, Matrix4, Mesh, Vector3 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 /**
@@ -8,12 +8,15 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
  * (el mundo tiene 624): cada uno es un draw call y en móvil eso es lo que
  * más baja los FPS. Tras fusionar, el mundo pasa a ~14 draw calls.
  *
- * Las mallas con esqueleto (SkinnedMesh) se ignoran. El resultado se cachea
- * por escena, así que puede llamarse en cada render sin coste.
+ * Las mallas con esqueleto (SkinnedMesh) se ignoran, salvo con
+ * { skinned: true }: entonces se hornean en su pose de reposo como mallas
+ * estáticas (útil si el modelo trae armadura pero no animaciones).
+ * El resultado se cachea por escena, así que puede llamarse en cada render
+ * sin coste.
  */
 const cache = new WeakMap();
 
-export default function mergeByMaterial(scene, { shadows = false } = {}) {
+export default function mergeByMaterial(scene, { shadows = false, skinned = false } = {}) {
   if (cache.has(scene)) return cache.get(scene);
 
   scene.updateMatrixWorld(true);
@@ -21,7 +24,7 @@ export default function mergeByMaterial(scene, { shadows = false } = {}) {
   const groups = new Map();
 
   scene.traverse((object) => {
-    if (!object.isMesh || object.isSkinnedMesh) return;
+    if (!object.isMesh || (object.isSkinnedMesh && !skinned)) return;
 
     const materials = Array.isArray(object.material)
       ? object.material
@@ -37,7 +40,11 @@ export default function mergeByMaterial(scene, { shadows = false } = {}) {
           }));
 
     for (const { material, geometry } of parts) {
-      const geo = toFloat(geometry.clone()).applyMatrix4(object.matrixWorld);
+      const geo = toFloat(geometry.clone());
+      if (object.isSkinnedMesh) bakeSkin(geo, object);
+      geo.applyMatrix4(object.matrixWorld);
+      geo.deleteAttribute("skinIndex");
+      geo.deleteAttribute("skinWeight");
       if (!groups.has(material)) groups.set(material, []);
       groups.get(material).push(geo);
     }
@@ -87,6 +94,48 @@ function toFloat(geometry) {
     geometry.setAttribute(name, new BufferAttribute(out, itemSize));
   }
   return geometry;
+}
+
+// Aplica el esqueleto (en su pose actual) a posiciones y normales, igual que
+// lo haría el shader. Necesario también en reposo: la cuantización de los .glb
+// comprimidos se compensa en las matrices de bind, no en el nodo.
+function bakeSkin(geometry, mesh) {
+  const { bones, boneInverses } = mesh.skeleton;
+  const boneMatrices = bones.map((bone, i) =>
+    new Matrix4().multiplyMatrices(bone.matrixWorld, boneInverses[i])
+  );
+
+  const pos = geometry.attributes.position;
+  const nor = geometry.attributes.normal;
+  const skinIndex = geometry.attributes.skinIndex;
+  const skinWeight = geometry.attributes.skinWeight;
+
+  const m = new Matrix4();
+  const tmp = new Matrix4();
+  const normalMatrix = new Matrix3();
+  const v = new Vector3();
+
+  for (let i = 0; i < pos.count; i++) {
+    // M = bindMatrixInverse * Σ wᵢ · boneMatrixᵢ * bindMatrix
+    m.set(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+    for (let k = 0; k < 4; k++) {
+      const w = skinWeight.getComponent(i, k);
+      if (w === 0) continue;
+      const src = boneMatrices[skinIndex.getComponent(i, k)].elements;
+      const dst = m.elements;
+      for (let e = 0; e < 16; e++) dst[e] += src[e] * w;
+    }
+    tmp.multiplyMatrices(mesh.bindMatrixInverse, m).multiply(mesh.bindMatrix);
+
+    v.fromBufferAttribute(pos, i).applyMatrix4(tmp);
+    pos.setXYZ(i, v.x, v.y, v.z);
+
+    if (nor) {
+      normalMatrix.getNormalMatrix(tmp);
+      v.fromBufferAttribute(nor, i).applyMatrix3(normalMatrix).normalize();
+      nor.setXYZ(i, v.x, v.y, v.z);
+    }
+  }
 }
 
 // Todas las geometrías deben tener los mismos atributos e índices

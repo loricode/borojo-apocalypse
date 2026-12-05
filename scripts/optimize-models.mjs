@@ -28,7 +28,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const MODELS = [
   ["blender_scripts/corredor/RUNNER_F01.glb"],
   ["blender_scripts/BIOHAZARD_WORLD_V3/BIOHAZARD_WORLD_V3_OPT.glb"],
-  ["blender_scripts/zombie_z01_v2/BIOHAZARD_Z01.glb"],
+  ["blender_scripts/zombie/zombie_z02_futurista/NEXUS_Z02.glb"],
   // El borojó ocupa poco en pantalla: 512 px de textura bastan
   ["blender_scripts/borojo/BOROJO_F01.glb", ["--texture-size", "512"]]
 ];

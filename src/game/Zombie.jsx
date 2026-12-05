@@ -4,19 +4,20 @@ import { useGLTF } from "@react-three/drei";
 import mergeByMaterial from "./mergeByMaterial";
 import { release } from "./pool";
 
-const MODEL = "/models/BIOHAZARD_Z01.glb";
+const MODEL = "/models/NEXUS_Z02.glb";
 const DIE_TIME = 0.15;   // desaparece casi al instante, tapado por la explosión
 
 // Un zombie del pool: se monta una vez y ZombieManager lo reactiva.
-export default function Zombie({ slot, controls, onHit, scale = 0.85 }) {
+export default function Zombie({ slot, controls, onHit, scale = 1 }) {
   const visual = useRef();
 
   const { scene } = useGLTF(MODEL);
 
-  // 71 piezas fusionadas en ~9 mallas (una por material). Los clones
+  // NEXUS_Z02 es una malla con esqueleto pero sin animaciones: se hornea en
+  // pose de reposo y se fusiona en una malla por material (15). Los clones
   // comparten geometría y materiales con el original.
   const model = useMemo(
-    () => mergeByMaterial(scene).clone(),
+    () => mergeByMaterial(scene, { skinned: true }).clone(),
     [scene]
   );
 
