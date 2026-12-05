@@ -5,8 +5,7 @@ import mergeByMaterial from "./mergeByMaterial";
 import { release } from "./pool";
 
 const MODEL = "/models/BIOHAZARD_Z01.glb";
-const DIE_TIME = 0.75;   // duración de la animación de muerte (s)
-const KNOCKBACK = 9;     // velocidad con la que sale despedido (m/s)
+const DIE_TIME = 0.15;   // desaparece casi al instante, tapado por la explosión
 
 // Un zombie del pool: se monta una vez y ZombieManager lo reactiva.
 export default function Zombie({ slot, controls, onHit, scale = 0.85 }) {
@@ -25,22 +24,19 @@ export default function Zombie({ slot, controls, onHit, scale = 0.85 }) {
     const zombie = slot.node;
     if (!zombie || !slot.active) return;
 
-    // Muerte por misil: sale despedido hacia atrás, gira, cae y se encoge
+    // Muerte por misil: "pop" rápido (se infla y se desintegra) mientras
+    // la explosión lo cubre; en 0.15 s ya no está
     if (slot.dying) {
-      delta *= 0.1; // TEST
       slot.dieT += delta;
       const t = Math.min(1, slot.dieT / DIE_TIME);
-      const game = controls.current;
 
-      // Avanza con el suelo, pero empujado lejos del corredor
-      zombie.position.z += ((game.speed || 18) - KNOCKBACK * (1 - t)) * delta;
+      // Sigue moviéndose con el suelo para no quedarse atrás de la explosión
+      zombie.position.z += (controls.current.speed || 18) * delta;
 
       if (visual.current) {
         const v = visual.current;
-        v.position.y = Math.sin(Math.PI * t) * 1.3;
-        v.rotation.x = -1.7 * t;
-        v.rotation.y += delta * 7;
-        v.scale.setScalar(t < 0.55 ? 1 : 1 - ((t - 0.55) / 0.45) * 0.95);
+        const s = t < 0.35 ? 1 + (t / 0.35) * 0.25 : 1.25 * (1 - (t - 0.35) / 0.65);
+        v.scale.set(s * 1.1, s, s * 1.1);
       }
 
       if (t >= 1) release(slot);
@@ -49,7 +45,6 @@ export default function Zombie({ slot, controls, onHit, scale = 0.85 }) {
 
     slot.time += delta;
     const time = slot.time;
-    if (zombie.position.z > -14) { slot.destroy(); return; } // TEST
 
     // Movimiento hacia el corredor
     zombie.position.z += slot.speed * delta;

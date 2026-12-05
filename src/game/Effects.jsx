@@ -51,15 +51,17 @@ function createParticles(max) {
   };
 }
 
-function emit(p, mesh, count, x, y, z, make) {
+// k agranda el estallido (velocidad); sizeK el tamaño de cada partícula
+function emit(p, mesh, count, x, y, z, make, k = 1, sizeK = k) {
   for (let n = 0; n < count; n++) {
     const i = p.next;
     p.next = (p.next + 1) % p.max;
     const o = make();
     p.pos.set([x, y, z], i * 3);
-    p.vel.set(o.vel, i * 3);
+    const kv = Math.sqrt(k);
+    p.vel.set([o.vel[0] * kv, o.vel[1] * kv, o.vel[2] * kv], i * 3);
     p.life[i] = p.maxLife[i] = o.life;
-    p.size[i] = o.size;
+    p.size[i] = o.size * sizeK;
     p.stuck[i] = 0;
     if (o.color && mesh.instanceColor) mesh.setColorAt(i, o.color);
   }
@@ -125,7 +127,7 @@ const bloodDrop = () => ({
   // Salpica hacia arriba y algo hacia atrás (el misil viene de delante)
   vel: [rand(-4, 4), rand(2.5, 7.5), rand(-5, 2)],
   life: rand(1.6, 2.6),
-  size: rand(0.04, 0.11),
+  size: rand(0.022, 0.06),
   color: BLOOD_COLORS[(Math.random() * BLOOD_COLORS.length) | 0]
 });
 
@@ -182,7 +184,6 @@ function Explosion({ slot }) {
   const smoke = useRef();
 
   useFrame((_, delta) => {
-    delta *= 0.1; // TEST
     const g = slot.node;
     if (!g || !slot.active) return;
 
@@ -204,24 +205,25 @@ function Explosion({ slot }) {
 
     // Bola de fuego
     const f = Math.min(1, t / 0.45);
-    p.fire.scale.setScalar(0.3 + 1.5 * (1 - (1 - f) ** 3));
+    p.fire.scale.setScalar(0.3 + 1.1 * (1 - (1 - f) ** 3));
     mats.fire.opacity = Math.max(0, 0.95 * (1 - t / 0.5));
 
     // Nube tóxica verde
     const v = Math.min(1, t / 0.6);
-    p.toxic.scale.setScalar(0.2 + 1.6 * (1 - (1 - v) ** 2));
+    p.toxic.scale.setScalar(0.2 + 1.2 * (1 - (1 - v) ** 2));
     mats.toxic.opacity = Math.max(0, 0.55 * (1 - t / 0.65));
 
     // Onda expansiva en el suelo
     const r = Math.min(1, t / 0.5);
     p.ring.scale.setScalar(0.4 + 3.6 * r);
+    p.ring.position.y = slot.ringY; // pegada al asfalto
     mats.ring.opacity = Math.max(0, 0.8 * (1 - r));
 
     // Humo que sube
     const s = Math.min(1, t / EXPLOSION_TIME);
-    p.smoke.scale.setScalar(0.5 + 1.6 * s);
-    p.smoke.position.y = 1.1 * s;
-    mats.smoke.opacity = 0.55 * Math.sin(Math.PI * Math.min(1, t / 0.9)) * (1 - s);
+    p.smoke.scale.setScalar(0.35 + 0.9 * s);
+    p.smoke.position.y = 0.3 + 1.8 * s;
+    mats.smoke.opacity = 0.3 * Math.sin(Math.PI * Math.min(1, t / 0.9)) * (1 - s);
 
     if (t >= EXPLOSION_TIME) {
       slot.active = false;
@@ -238,7 +240,7 @@ function Explosion({ slot }) {
       <mesh
         ref={ring}
         rotation={[-Math.PI / 2, 0, 0]}
-        position={[0, GROUND_Y - slot.groundOffset, 0]}
+        position={[0, GROUND_Y - 1.1, 0]}
       >
         <ringGeometry args={[0.8, 1, 32]} />
         <primitive object={mats.ring} attach="material" />
@@ -265,7 +267,6 @@ function Splat({ slot }) {
   );
 
   useFrame((state, delta) => {
-    delta *= 0.1; // TEST
     const m = slot.node;
     if (!m || !slot.active) return;
 
@@ -313,7 +314,7 @@ export default function Effects({ controls }) {
         active: false,
         t: 0,
         scroll: 18,
-        groundOffset: 1.1
+        ringY: GROUND_Y - 1.1
       })),
     []
   );
@@ -349,17 +350,24 @@ export default function Effects({ controls }) {
     game.effects = {
       // (x, z) = posición del zombie en el suelo; y = altura del impacto
       explode(x, y, z) {
+        // Más grande cuanto más lejos, para que se lea a 30-45 m
+        const k = Math.min(2.4, Math.max(1, 1 + (-z - 10) / 18));
+
         const ex = explosions.find((e) => !e.active) ?? explosions[0];
         if (ex.node) {
           ex.active = true;
           ex.t = 0;
           ex.scroll = game.speed || 18;
           ex.node.position.set(x, y, z);
+          ex.node.scale.setScalar(k);
+          // Altura local del suelo dentro del grupo escalado
+          ex.ringY = (GROUND_Y + 0.01 - y) / k;
           ex.node.visible = true;
         }
 
-        emit(bloodData, blood.current, 70, x, y, z, bloodDrop);
-        emit(sparkData, sparks.current, 40, x, y, z, spark);
+        // Las gotas caen al suelo y se acercan con él: tamaño normal
+        emit(bloodData, blood.current, 70, x, y, z, bloodDrop, k, 1);
+        emit(sparkData, sparks.current, 40, x, y, z, spark, k);
 
         // 3 manchas alrededor del punto del impacto
         let placed = 0;
@@ -387,7 +395,6 @@ export default function Effects({ controls }) {
   }, [controls, explosions, splats, bloodData, sparkData]);
 
   useFrame((state, delta) => {
-    delta *= 0.1; // TEST
     const scroll = controls.current.speed || 18;
     state.scene.userData.scroll = scroll;
 

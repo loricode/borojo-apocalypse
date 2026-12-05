@@ -16,6 +16,10 @@
 - [x] 2.4b Corregir: Espacio activaba el turbo además de disparar; el turbo pasa a W / ↑ / Shift
 - [x] 2.4c Borojó futurista `crear_borojo.py`: fruto con texturas horneadas en Cycles (color, emisión de vetas, normal 1024 px), cáliz, base tecnológica y anillos `Anillo_A`/`Anillo_B` que giran en el juego (5 500 triángulos, 646 KB)
 - [x] 2.4d Pantalla de carga centrada y animada (`LoadingScreen.jsx`) con el progreso real de descarga de los modelos (`useProgress`)
+- [x] 2.4e Impacto de misil: el zombie desaparece en 0.15 s ("pop") tapado por la explosión, explosión (destello, fuego, nube tóxica, onda, chispas, humo), sangre verde que salpica y deja manchas en el asfalto, sacudida de cámara (`Effects.jsx`, sin luces, partículas instanciadas y pools)
+- [x] 2.4f Puntuación: +25 por zombie eliminado y las penalizaciones por choque ahora sí restan; contador ZOMBIES en la HUD
+- [x] 2.4h Colisión misil-zombie por pasos con interpolación del zombie: no se atraviesan a pocos FPS (verificado a 3-9 FPS con disparos reales). Explosión más grande cuanto más lejos ocurre
+- [x] 2.4g Corregir texto encimado: la HUD inferior pasa a un recuadro sobre el pie de página
 - [ ] 2.5 Borrar `Car.jsx` y `public/models/VELOCITY_P01.glb` cuando ya no se necesiten como referencia
 - [ ] 2.6 Animación de disparo (brazo extendido) y de impacto en Blender
 

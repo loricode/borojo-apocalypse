@@ -53,3 +53,18 @@ Mientras se descargan el código y los modelos 3D, el juego MUST mostrar en el c
 #### Scenario: Primera visita en celular
 - **WHEN** el jugador abre el juego y los modelos aún se descargan
 - **THEN** ve el borojó animado, el texto "CARGANDO BIOHAZARD" y una barra con el porcentaje, centrados en la pantalla
+
+### Requirement: Impacto de misil contra zombie
+Cuando un proyectil alcanza a un zombie, el juego MUST reproducir su animación de muerte, una explosión y una salpicadura de sangre verde que deja manchas temporales en el suelo, sin añadir luces a la escena ni crear objetos nuevos durante la partida.
+
+#### Scenario: Zombie destruido
+- **WHEN** un proyectil toca a un zombie
+- **THEN** el zombie desaparece en menos de 0.2 s cubierto por la explosión, aparece la explosión con gotas verdes, la cámara se sacude brevemente, el contador ZOMBIES sube en 1 y la puntuación suma 25
+
+#### Scenario: Zombie moribundo
+- **WHEN** un zombie está en su animación de muerte
+- **THEN** no puede chocar con el corredor ni recibir otro proyectil
+
+#### Scenario: Celular a pocos FPS
+- **WHEN** el juego corre a 20 FPS o menos y un proyectil cruza la posición de un zombie en su carril
+- **THEN** el impacto se detecta igual (el proyectil no atraviesa al zombie)

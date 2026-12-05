@@ -5,7 +5,7 @@ import { acquire, createPool } from "./pool";
 
 const LANES = [-4, 0, 4];
 const MAX_ZOMBIES = 5;
-const SPAWN_Z = -30;
+const SPAWN_Z = -85;
 
 export default function ZombieManager({ controls }) {
   const timer = useRef(0);
@@ -17,7 +17,7 @@ export default function ZombieManager({ controls }) {
     // Los proyectiles llaman a destroy() al impactar: animación de muerte,
     // explosión y sangre verde. Zombie.jsx lo libera al terminar.
     for (const slot of slots) {
-      slot.destroy = () => {
+      slot.destroy = (hit) => {
         if (!slot.active || slot.dying || !slot.node) return;
         slot.dying = true;
         slot.dieT = 0;
@@ -25,8 +25,9 @@ export default function ZombieManager({ controls }) {
         const game = controls.current;
         game.kills = (game.kills || 0) + 1;
 
-        const p = slot.node.position;
-        game.effects?.explode(p.x, 1.1, p.z);
+        // Punto de contacto del misil (o el centro del zombie si no se pasa)
+        const p = hit ?? slot.node.position;
+        game.effects?.explode(p.x, hit ? p.y : 1.1, p.z);
       };
     }
     return slots;

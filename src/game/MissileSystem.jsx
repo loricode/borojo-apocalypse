@@ -6,27 +6,45 @@ const POOL_SIZE = 6;          // 1 s de vuelo / 0.4 s entre disparos → máx. 3
 const MISSILE_SPEED = 45;
 const MAX_RANGE_Z = -45;
 const COOLDOWN = 0.4;
+const HIT_X = 0.95;   // medio ancho del zombie + radio del misil
+const HIT_Z = 0.9;
 
 function Missile({ slot, controls }) {
   useFrame((_, delta) => {
     const missile = slot.node;
     if (!missile || !slot.active) return;
 
-    // El proyectil avanza hacia delante (-Z)
-    missile.position.z -= MISSILE_SPEED * delta;
+    // El proyectil avanza hacia delante (-Z) en pasos de máx. 0.4 m y se
+    // comprueba el contacto en cada uno, interpolando también la posición del
+    // zombie dentro del fotograma. Así no se "atraviesan" cuando el celular va
+    // a pocos FPS (a 20 FPS el misil recorre 2.25 m por fotograma).
+    const dt = Math.min(delta, 0.25);
+    const distance = MISSILE_SPEED * dt;
+    const steps = Math.max(1, Math.ceil(distance / 0.4));
+    const step = distance / steps;
+    const targets = controls.current.zombieTargets || [];
 
-    for (const target of controls.current.zombieTargets || []) {
-      const enemy = target.node;
-      if (!target.active || target.dying || !enemy) continue;
+    for (let i = 0; i < steps; i++) {
+      missile.position.z -= step;
+      const behind = 1 - (i + 1) / steps; // fracción del fotograma que falta
 
-      if (
-        Math.abs(missile.position.x - enemy.position.x) < 0.9 &&
-        Math.abs(missile.position.z - enemy.position.z) < 1.1 &&
-        Math.abs(missile.position.y - enemy.position.y) < 2.5
-      ) {
-        target.destroy();
-        release(slot);
-        return;
+      for (const target of targets) {
+        const enemy = target.node;
+        if (!target.active || target.dying || !enemy) continue;
+
+        if (
+          Math.abs(missile.position.x - enemy.position.x) < HIT_X &&
+          Math.abs(
+            missile.position.z -
+              (enemy.position.z - (target.speed || 0) * dt * behind)
+          ) < HIT_Z &&
+          Math.abs(missile.position.y - enemy.position.y) < 2.5
+        ) {
+          // Impacto: el zombie se destruye y explota donde lo tocó el misil
+          target.destroy(missile.position);
+          release(slot);
+          return;
+        }
       }
     }
 
