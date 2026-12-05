@@ -1,0 +1,27 @@
+schema: spec-driven
+
+context: |
+  Proyecto: BOROJO APOCALYPSE, juego de carrera infinita futurista en el navegador.
+  El jugador es un corredor futurista (RUNNER_F01, ya no un carro) que esquiva zombies;
+  cada borojó recogido da 5 proyectiles para destruirlos. Más adelante: escudos, armas, multijugador.
+  Idioma del proyecto y de los documentos: español.
+  Stack: React 19 + Vite 8 + JavaScript (sin TypeScript), three 0.187,
+  @react-three/fiber 9, @react-three/drei 10, @react-three/rapier 2 (instalado, aún sin usar),
+  socket.io-client (multijugador futuro, servidor Node.js + Socket.IO).
+  Modelado 3D: Blender 5.3 instalado en "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe".
+  Formato de intercambio de modelos: glTF binario (.glb) exportado desde Blender.
+  Estado del juego: objeto mutable en un useRef (controls.current) compartido por los componentes
+  (posición del jugador en controls.current.playerX);
+  la HUD de React se actualiza cada 0.25 s, nunca por fotograma.
+  Plataformas objetivo: escritorio y móvil (hay controles táctiles); objetivo 60 FPS en portátil medio
+  y 30+ FPS estables en celular de gama media. Publicado en Render.
+  Rendimiento: las mallas estáticas se fusionan por material (src/game/mergeByMaterial.js);
+  no usar pointLight en objetos que aparecen/desaparecen.
+  Las palabras normativas de los specs (SHALL / MUST) se escriben en inglés para que openspec validate las reconozca.
+
+rules:
+  proposal:
+    - Incluir siempre el impacto en rendimiento (FPS, tamaño de descarga) en la sección Impact.
+  tasks:
+    - Cada tarea debe poder hacerse en una sesión de 2 horas como máximo.
+    - Incluir una tarea final de verificación visual con npm run dev en escritorio y móvil.
