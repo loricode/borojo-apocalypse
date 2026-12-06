@@ -1,7 +1,8 @@
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
-import mergeByMaterial from "./mergeByMaterial";
+import { AnimationMixer } from "three";
+import { SkeletonUtils } from "three-stdlib";
 import { release } from "./pool";
 
 const MODEL = "/models/NEXUS_Z02.glb";
@@ -11,15 +12,36 @@ const DIE_TIME = 0.15;   // desaparece casi al instante, tapado por la explosió
 export default function Zombie({ slot, controls, onHit, scale = 1 }) {
   const visual = useRef();
 
-  const { scene } = useGLTF(MODEL);
+  const { scene, animations } = useGLTF(MODEL);
 
-  // NEXUS_Z02 es una malla con esqueleto pero sin animaciones: se hornea en
-  // pose de reposo y se fusiona en una malla por material (15). Los clones
-  // comparten geometría y materiales con el original.
-  const model = useMemo(
-    () => mergeByMaterial(scene, { skinned: true }).clone(),
-    [scene]
-  );
+  // Cada zombie lleva su propio esqueleto (comparte geometría y materiales)
+  const model = useMemo(() => {
+    const clone = SkeletonUtils.clone(scene);
+    clone.traverse((o) => {
+      // El esqueleto se mueve fuera de la caja original del modelo
+      if (o.isMesh) o.frustumCulled = false;
+    });
+    return clone;
+  }, [scene]);
+
+  // Animación de caminar (retarget de Mixamo, ver
+  // blender_scripts/zombie/zombie_z02_futurista/retarget_mixamo.py).
+  // Mixer propio: solo se actualiza mientras el zombie está activo.
+  const mixer = useMemo(() => new AnimationMixer(model), [model]);
+  const walk = useRef(null);
+
+  useEffect(() => {
+    const clip = animations[0];
+    if (!clip) return;
+    const action = mixer.clipAction(clip);
+    action.play();
+    walk.current = action;
+    return () => {
+      walk.current = null;
+      mixer.stopAllAction();
+      mixer.uncacheRoot(model);
+    };
+  }, [animations, mixer, model]);
 
   useFrame((_, delta) => {
     const zombie = slot.node;
@@ -44,20 +66,21 @@ export default function Zombie({ slot, controls, onHit, scale = 1 }) {
       return;
     }
 
-    slot.time += delta;
-    const time = slot.time;
+    // Recién aparecido: cada zombie empieza el ciclo en un punto distinto y
+    // a un ritmo algo diferente, para que no caminen sincronizados
+    if (slot.spawned) {
+      slot.spawned = false;
+      if (visual.current) visual.current.scale.setScalar(1);
+      if (walk.current) {
+        walk.current.time = Math.random() * walk.current.getClip().duration;
+        walk.current.timeScale = 0.9 + Math.random() * 0.3;
+      }
+    }
+
+    mixer.update(delta);
 
     // Movimiento hacia el corredor
     zombie.position.z += slot.speed * delta;
-
-    // Movimiento orgánico
-    if (visual.current) {
-      visual.current.scale.setScalar(1);
-      visual.current.rotation.y = Math.sin(time * 2.5) * 0.1;
-      visual.current.rotation.x = Math.sin(time * 2) * 0.035;
-      visual.current.position.y = Math.abs(Math.sin(time * 7)) * 0.035;
-      visual.current.rotation.z = Math.sin(time * 4) * 0.025;
-    }
 
     // Colisión con el corredor
     const dx = Math.abs(zombie.position.x - controls.current.playerX);

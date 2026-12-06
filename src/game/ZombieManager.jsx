@@ -12,7 +12,7 @@ export default function ZombieManager({ controls }) {
 
   // Ranuras fijas: nunca se crean ni destruyen componentes durante la partida
   const pool = useMemo(() => {
-    const slots = createPool(MAX_ZOMBIES, { speed: 16, time: 0, dying: false, dieT: 0 });
+    const slots = createPool(MAX_ZOMBIES, { speed: 16, spawned: false, dying: false, dieT: 0 });
 
     // Los proyectiles llaman a destroy() al impactar: animación de muerte,
     // explosión y sangre verde. Zombie.jsx lo libera al terminar.
@@ -56,7 +56,7 @@ export default function ZombieManager({ controls }) {
     timer.current = 0;
     slot.dying = false;
     slot.speed = 16 + difficulty * 5;
-    slot.time = Math.random() * 10; // desfasa el balanceo entre zombies
+    slot.spawned = true; // Zombie.jsx desfasa su animación al verlo
     slot.node.position.set(
       LANES[Math.floor(Math.random() * LANES.length)],
       0,
