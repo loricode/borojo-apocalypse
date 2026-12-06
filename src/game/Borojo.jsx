@@ -1,7 +1,12 @@
 import { useMemo } from "react";
 import { useFrame } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
+import { Color } from "three";
 import { release } from "./pool";
+
+// Borojó normal: neón cian. Borojó de vida (slot.heal): neón verde.
+const NEON_AMMO = new Color(0x00d9ff);
+const NEON_HEAL = new Color(0x2bff5e);
 
 const MODEL = "/models/BOROJO_F01.glb";
 const BASE_Y = 1;
@@ -11,13 +16,21 @@ const BASE_Y = 1;
 export default function Borojo({ slot, controls, onCollect }) {
   const { scene } = useGLTF(MODEL);
 
-  // Los clones comparten geometría, texturas y materiales
-  const { model, ringA, ringB } = useMemo(() => {
+  // Los clones comparten geometría, texturas y materiales, salvo el neón:
+  // cada borojó tiene el suyo para poder pintarlo de verde si da vida
+  const { model, ringA, ringB, neon } = useMemo(() => {
     const clone = scene.clone(true);
+    let neon = null;
+    clone.traverse((o) => {
+      if (!o.isMesh || o.material?.name !== "Borojo_Neon") return;
+      neon ??= o.material.clone();
+      o.material = neon;
+    });
     return {
       model: clone,
       ringA: clone.getObjectByName("Anillo_A"),
-      ringB: clone.getObjectByName("Anillo_B")
+      ringB: clone.getObjectByName("Anillo_B"),
+      neon
     };
   }, [scene]);
 
@@ -26,6 +39,16 @@ export default function Borojo({ slot, controls, onCollect }) {
     if (!fruit || !slot.active) return;
 
     const game = controls.current;
+
+    // Recién aparecido: color según el tipo
+    if (slot.spawned) {
+      slot.spawned = false;
+      const c = slot.heal ? NEON_HEAL : NEON_AMMO;
+      if (neon) {
+        neon.color.copy(c);
+        neon.emissive.copy(c);
+      }
+    }
 
     // Movimiento hacia el corredor
     fruit.position.z += (game.speed || 18) * delta;
@@ -42,7 +65,7 @@ export default function Borojo({ slot, controls, onCollect }) {
 
     if (dx < 1.5 && dz < 1.8) {
       release(slot);
-      onCollect?.();
+      onCollect?.(slot.heal);
       return;
     }
 

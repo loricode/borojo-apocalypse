@@ -7,14 +7,17 @@ const LANES = [-4, 0, 4];
 const POOL_SIZE = 2;
 const SPAWN_Z = -85;
 
+const HEAL_CHANCE = 0.4;  // borojós de vida (anillos verdes); todos dan munición
+
 const nextDelay = () => 12 + Math.random() * 6;
 
 export default function BorojoManager({ controls, onCollect }) {
   const timer = useRef(0);
   const nextSpawn = useRef(nextDelay());
-  const pool = useMemo(() => createPool(POOL_SIZE), []);
+  const pool = useMemo(() => createPool(POOL_SIZE, { heal: false, spawned: false }), []);
 
   useFrame((_, delta) => {
+    if (controls.current.over) return;
     timer.current += delta;
     if (timer.current < nextSpawn.current) return;
 
@@ -23,6 +26,8 @@ export default function BorojoManager({ controls, onCollect }) {
 
     timer.current = 0;
     nextSpawn.current = nextDelay();
+    slot.heal = Math.random() < HEAL_CHANCE;
+    slot.spawned = true;
     slot.node.position.set(
       LANES[Math.floor(Math.random() * LANES.length)],
       1,
@@ -37,7 +42,7 @@ export default function BorojoManager({ controls, onCollect }) {
           key={slot.id}
           slot={slot}
           controls={controls}
-          onCollect={() => onCollect?.(5)}
+          onCollect={(heals) => onCollect?.(heals)}
         />
       ))}
     </>

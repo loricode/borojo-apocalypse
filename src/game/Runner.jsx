@@ -54,6 +54,16 @@ export default function Runner({ controls }) {
 
     const game = controls.current;
 
+    // Sin vida: se detiene y cae de bruces; ya no esquiva ni corre
+    if (game.over) {
+      game.speed = 0;
+      const k = Math.min(1, delta * 5);
+      root.current.rotation.x += (-1.45 - root.current.rotation.x) * k;
+      root.current.rotation.z *= 1 - k;
+      if (runAction.current) runAction.current.timeScale *= 1 - k;
+      return;
+    }
+
     // Tropiezo una sola vez por impacto
     if (game.hitTimer > 0 && !wasHit.current) {
       wasHit.current = true;

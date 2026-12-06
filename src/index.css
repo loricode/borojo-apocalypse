@@ -258,6 +258,219 @@ body {
   }
 }
 
+/* ===== Vida del corredor ===== */
+
+.health-hud {
+  position: absolute;
+  z-index: 6;
+  top: max(16px, env(safe-area-inset-top));
+  left: max(20px, env(safe-area-inset-left));
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  background: #07182bb3;
+  border: 1px solid #00cfff33;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: bold;
+  pointer-events: none;
+  --hp: #2bff5e;
+}
+
+.health-hud--warn { --hp: #ffc21a; }
+.health-hud--low  { --hp: #ff3c3c; }
+
+.health-label {
+  color: #80baca;
+  letter-spacing: 1px;
+}
+
+.health-track {
+  position: relative;
+  width: 150px;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: #ffffff1a;
+}
+
+.health-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 5px;
+  background: var(--hp);
+  box-shadow: 0 0 8px var(--hp);
+  transition: width 0.3s ease, background 0.3s;
+}
+
+.health-value {
+  min-width: 34px;
+  color: var(--hp);
+  text-align: right;
+}
+
+.health-hud--low .health-fill {
+  animation: health-blink 0.8s ease-in-out infinite;
+}
+
+@keyframes health-blink {
+  50% { opacity: 0.45; }
+}
+
+@media (max-width: 600px) {
+  .health-hud {
+    left: 10px;
+  }
+
+  .health-track {
+    width: 110px;
+  }
+}
+
+/* Destello de pantalla: rojo al recibir daño, verde al curarse */
+.screen-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+  animation: screen-flash 0.6s ease-out forwards;
+}
+
+.screen-flash--hit {
+  background: radial-gradient(circle, transparent 40%, #ff1e3c88 100%);
+}
+
+.screen-flash--heal {
+  background: radial-gradient(circle, transparent 45%, #2bff5e66 100%);
+}
+
+@keyframes screen-flash {
+  from { opacity: 1; }
+  to   { opacity: 0; }
+}
+
+/* ===== Fin del juego ===== */
+
+.game-over {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: radial-gradient(circle at 50% 45%, #2a0610cc 0%, #030711ee 75%);
+  animation: game-over-in 0.4s ease-out;
+}
+
+.game-over-card {
+  width: min(380px, 100%);
+  padding: 26px 22px;
+  text-align: center;
+  background: #07182bf0;
+  border: 1px solid #ff3c6e88;
+  border-radius: 14px;
+  box-shadow: 0 0 30px #ff3c6e33;
+}
+
+.game-over-card h2 {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: 4px;
+  color: #ff3c6e;
+  text-shadow: 0 0 12px #ff3c6e88;
+}
+
+.game-over-sub {
+  margin: 6px 0 18px;
+  color: #8daabd;
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+
+.game-over-stats {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+.game-over-stats div {
+  flex: 1;
+  padding: 10px 6px;
+  border: 1px solid #00cfff33;
+  border-radius: 8px;
+  background: #ffffff08;
+}
+
+.game-over-stats strong {
+  display: block;
+  color: #00eaff;
+  font-size: 22px;
+}
+
+.game-over-stats small {
+  display: block;
+  margin-top: 4px;
+  color: #80baca;
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+
+.game-over-question {
+  margin: 20px 0 12px;
+  font-size: 14px;
+}
+
+.game-over-btn {
+  width: 100%;
+  padding: 14px;
+  border: 2px solid #00eaff;
+  border-radius: 30px;
+  background: #00eaff22;
+  color: #fff;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 2px;
+  cursor: pointer;
+  box-shadow: 0 0 14px #00eaff55;
+  transition: background 0.15s, transform 0.1s;
+}
+
+.game-over-btn:hover,
+.game-over-btn:focus-visible {
+  background: #00eaff44;
+  outline: none;
+}
+
+.game-over-btn:active {
+  transform: scale(0.97);
+}
+
+@keyframes game-over-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .game-over-card {
+    padding: 16px 20px;
+  }
+
+  .game-over-sub {
+    margin-bottom: 10px;
+  }
+
+  .game-over-question {
+    margin: 10px 0 8px;
+  }
+
+  .game-over-btn {
+    padding: 10px;
+  }
+}
+
 /* ===== Pantalla de carga ===== */
 
 .loading-screen {

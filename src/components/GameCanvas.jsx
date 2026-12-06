@@ -1,5 +1,5 @@
 
-import { memo, Suspense, useEffect, useRef, useState } from "react";
+import { memo, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useProgress } from "@react-three/drei";
 import LoadingScreen from "./LoadingScreen";
 import TouchControls from "./TouchControls";
@@ -10,6 +10,8 @@ import Runner from "../game/Runner";
 import ZombieManager from "../game/ZombieManager";
 import MissileSystem from "../game/MissileSystem";
 import BorojoManager from "../game/BorojoManager";
+import EnemyFire from "../game/EnemyFire";
+import { BOROJO_HEAL, heal, MAX_HEALTH } from "../game/health";
 import Effects from "../game/Effects";
 import useDeviceQuality from "../game/useDeviceQuality";
 import PerfOverlay, { PERF_ENABLED } from "../game/PerfOverlay";
@@ -61,11 +63,56 @@ function FollowCamera({ controls }) {
   return null;
 }
 
-function GameUpdater({ controls, onUpdate }) {
+const GAME_OVER_DELAY = 1.2; // s de caída del corredor antes de la pantalla final
+
+// Estado inicial de una partida (también al volver a jugar)
+const newGame = () => ({
+  left: false,
+  right: false,
+  firing: false,
+  speed: 18,
+  boost: 0,
+  hitTimer: 0,
+  playerX: 0,
+  distance: 0,
+  score: 0,
+  penalties: 0,
+  missiles: 0,
+  kills: 0,
+  shake: 0,
+  health: MAX_HEALTH,
+  over: false,
+  overT: 0,
+  flash: null
+});
+
+const hudFrom = (game) => ({
+  speed: Math.round(game.speed * 3.6),
+  score: game.score,
+  distance: Math.floor(game.distance),
+  missiles: game.missiles || 0,
+  kills: game.kills || 0,
+  health: Math.ceil(game.health),
+  flash: game.flash
+});
+
+function GameUpdater({ controls, onUpdate, onGameOver }) {
   const timer = useRef(0);
+  const lastFlash = useRef(null);
 
   useFrame((_, delta) => {
     const game = controls.current;
+
+    // Fin de partida: se deja ver la caída y luego la pantalla final
+    if (game.over) {
+      game.overT += delta;
+      if (game.overT >= GAME_OVER_DELAY && !game.overShown) {
+        game.overShown = true;
+        onUpdate(hudFrom(game));
+        onGameOver();
+      }
+      return;
+    }
 
     game.distance += game.speed * delta;
     // Distancia + 25 por zombie eliminado - penalizaciones por choques
@@ -78,17 +125,12 @@ function GameUpdater({ controls, onUpdate }) {
 
     timer.current += delta;
 
-    if (timer.current >= 0.25) {
+    // La HUD se refresca 4 veces por segundo, o al instante tras un golpe o
+    // una curación para que el destello y la barra vayan a la par
+    if (timer.current >= 0.25 || game.flash !== lastFlash.current) {
       timer.current = 0;
-
-      onUpdate({
-        speed: Math.round(game.speed * 3.6),
-        score: game.score,
-        distance: Math.floor(game.distance),
-        missiles: game.missiles || 0,
-        kills: game.kills || 0,
-        energy: 100
-      });
+      lastFlash.current = game.flash;
+      onUpdate(hudFrom(game));
     }
   });
 
@@ -97,9 +139,12 @@ function GameUpdater({ controls, onUpdate }) {
 
 // memo: la HUD se actualiza 4 veces por segundo y no debe re-renderizar
 // la escena 3D. La munición vive en controls.current.missiles.
-const GameScene = memo(function GameScene({ controls, onUpdate }) {
-  const addAmmo = (amount) => {
-    controls.current.missiles = (controls.current.missiles || 0) + amount;
+const GameScene = memo(function GameScene({ controls, onUpdate, onGameOver }) {
+  // Todo borojó da 5 proyectiles; los de anillos verdes además dan vida
+  const collect = (heals) => {
+    const game = controls.current;
+    game.missiles = (game.missiles || 0) + 5;
+    if (heals) heal(game, BOROJO_HEAL);
   };
 
   return (
@@ -110,11 +155,13 @@ const GameScene = memo(function GameScene({ controls, onUpdate }) {
 
       <MissileSystem controls={controls} />
 
+      <EnemyFire controls={controls} />
+
       <Effects controls={controls} />
 
       <BorojoManager
         controls={controls}
-        onCollect={() => addAmmo(5)}
+        onCollect={collect}
       />
 
       <Runner controls={controls} />
@@ -126,6 +173,7 @@ const GameScene = memo(function GameScene({ controls, onUpdate }) {
       <GameUpdater
         controls={controls}
         onUpdate={onUpdate}
+        onGameOver={onGameOver}
       />
     </>
   );
@@ -138,34 +186,42 @@ function ModelsLoading() {
   return <LoadingScreen progress={progress} done={done} />;
 }
 
+function HealthBar({ health }) {
+  const level = health > 50 ? "ok" : health > 25 ? "warn" : "low";
+  return (
+    <div className={`health-hud health-hud--${level}`} aria-label={`Vida ${health}%`}>
+      <span className="health-label">VIDA</span>
+      <span className="health-track">
+        <span className="health-fill" style={{ width: `${health}%` }} />
+      </span>
+      <span className="health-value">{health}%</span>
+    </div>
+  );
+}
+
 export default function GameCanvas() {
 
   const quality = useDeviceQuality();
 
-  const controls = useRef({
-    left: false,
-    right: false,
-    speed: 18,
-    boost: 0,
-    hitTimer: 0,
-    playerX: 0,
-    distance: 0,
-    score: 0,
-    penalties: 0,
-    missiles: 0,
-    kills: 0,
-    shake: 0,
-    zombies: []
-  });
+  const controls = useRef(null);
+  if (controls.current == null) controls.current = newGame();
 
-  const [hud, setHud] = useState({
-    speed: 65,
-    score: 0,
-    distance: 0,
-    missiles: 0,
-    kills: 0,
-    energy: 100
-  });
+  const [hud, setHud] = useState(() => hudFrom(newGame()));
+  const [gameOver, setGameOver] = useState(false);
+  const [round, setRound] = useState(0); // al cambiar, se vuelve a montar la escena
+
+  const showGameOver = useCallback(() => setGameOver(true), []);
+
+  // Volver a jugar: estado nuevo y escena montada de cero (los modelos ya
+  // están en caché, así que es inmediato)
+  const restart = () => {
+    const game = controls.current;
+    for (const key of Object.keys(game)) delete game[key];
+    Object.assign(game, newGame());
+    setHud(hudFrom(game));
+    setGameOver(false);
+    setRound((r) => r + 1);
+  };
 
   useEffect(() => {
     const down = (e) => {
@@ -213,6 +269,8 @@ export default function GameCanvas() {
             alpha: false,
             stencil: false
           }}
+          // Con la pantalla final delante la escena se congela (ahorra batería)
+          frameloop={gameOver ? "never" : "always"}
           camera={{
             position: [0, 3.4, 6.2],
             fov: 60,
@@ -222,16 +280,48 @@ export default function GameCanvas() {
           {/* Los modelos .glb suspenden aquí; el progreso lo muestra LoadingScreen */}
           <Suspense fallback={null}>
             <GameScene
+              key={round}
               controls={controls}
               onUpdate={setHud}
+              onGameOver={showGameOver}
             />
           </Suspense>
         </Canvas>
 
         <ModelsLoading />
 
-        <TouchControls controls={controls} missiles={hud.missiles} />
+        {!gameOver && <TouchControls controls={controls} missiles={hud.missiles} />}
       </div>
+
+      <HealthBar health={hud.health} />
+
+      {/* Destello rojo al recibir daño, verde al curarse */}
+      {hud.flash && (
+        <div key={hud.flash.n} className={`screen-flash screen-flash--${hud.flash.type}`} />
+      )}
+
+      {gameOver && (
+        <div className="game-over" role="dialog" aria-labelledby="game-over-title">
+          <div className="game-over-card">
+            <h2 id="game-over-title">FIN DEL JUEGO</h2>
+            <p className="game-over-sub">Los zombies te alcanzaron</p>
+            <div className="game-over-stats">
+              <div>
+                <strong>{(hud.distance / 1000).toFixed(2)} KM</strong>
+                <small>RECORRIDO</small>
+              </div>
+              <div>
+                <strong>{hud.kills}</strong>
+                <small>ZOMBIES ANIQUILADOS</small>
+              </div>
+            </div>
+            <p className="game-over-question">¿Quieres volver a jugar?</p>
+            <button className="game-over-btn" onClick={restart} autoFocus>
+              VOLVER A JUGAR
+            </button>
+          </div>
+        </div>
+      )}
 
       <div className="live-hud">
         <span>RECORRIDO: {(hud.distance / 1000).toFixed(2)} KM</span>

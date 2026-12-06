@@ -2,17 +2,31 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import Zombie from "./Zombie";
 import { acquire, createPool } from "./pool";
+import { damage, ZOMBIE_HIT_DAMAGE } from "./health";
 
 const LANES = [-4, 0, 4];
 const MAX_ZOMBIES = 5;
 const SPAWN_Z = -85;
+
+// Zombies tiradores: disparan mientras están en esta franja (por delante del
+// corredor, lo bastante cerca para apuntar y lejos para poder esquivar)
+const FIRE_FROM_Z = -55;
+const FIRE_TO_Z = -14;
+const nextShot = () => 1.6 + Math.random() * 0.9;
 
 export default function ZombieManager({ controls }) {
   const timer = useRef(0);
 
   // Ranuras fijas: nunca se crean ni destruyen componentes durante la partida
   const pool = useMemo(() => {
-    const slots = createPool(MAX_ZOMBIES, { speed: 16, spawned: false, dying: false, dieT: 0 });
+    const slots = createPool(MAX_ZOMBIES, {
+      speed: 16,
+      spawned: false,
+      dying: false,
+      dieT: 0,
+      shooter: false,
+      fireT: 0
+    });
 
     // Los proyectiles llaman a destroy() al impactar: animación de muerte,
     // explosión y sangre verde. Zombie.jsx lo libera al terminar.
@@ -42,9 +56,23 @@ export default function ZombieManager({ controls }) {
   }, [controls, pool]);
 
   useFrame((_, delta) => {
+    const game = controls.current;
+    if (game.over) return;
+
+    // Disparos de los zombies tiradores
+    for (const slot of pool) {
+      if (!slot.active || slot.dying || !slot.shooter || !slot.node) continue;
+      const z = slot.node.position.z;
+      if (z < FIRE_FROM_Z || z > FIRE_TO_Z) continue;
+      slot.fireT -= delta;
+      if (slot.fireT <= 0) {
+        slot.fireT = nextShot();
+        game.enemyFire?.(slot);
+      }
+    }
+
     timer.current += delta;
 
-    const game = controls.current;
     const difficulty = Math.min((game.distance || 0) / 1500, 0.8);
     const spawnInterval = 2.5 - difficulty;
 
@@ -57,6 +85,9 @@ export default function ZombieManager({ controls }) {
     slot.dying = false;
     slot.speed = 16 + difficulty * 5;
     slot.spawned = true; // Zombie.jsx desfasa su animación al verlo
+    // Algunos disparan: 30 % al principio, hasta 55 % con la distancia
+    slot.shooter = Math.random() < 0.3 + difficulty * 0.3;
+    slot.fireT = 0.3 + Math.random() * 0.6;
     slot.node.position.set(
       LANES[Math.floor(Math.random() * LANES.length)],
       0,
@@ -67,8 +98,7 @@ export default function ZombieManager({ controls }) {
   // Impacto contra el corredor
   const hitZombie = () => {
     const game = controls.current;
-    if (game.hitTimer > 0) return;
-    game.hitTimer = 2.5;
+    if (!damage(game, ZOMBIE_HIT_DAMAGE)) return;
     game.penalties = (game.penalties || 0) + 10;
     game.score = Math.max(0, (game.score || 0) - 10);
   };

@@ -116,6 +116,7 @@ export default function MissileSystem({ controls }) {
 
     // Espacio en teclado o botón ✸ en pantalla táctil
     if (
+      !game.over &&
       (firing.current || game.firing) &&
       (game.missiles || 0) > 0 &&
       cooldown.current <= 0
