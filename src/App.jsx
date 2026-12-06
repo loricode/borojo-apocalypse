@@ -18,11 +18,6 @@ const GameCanvas = lazy(() => import("./components/GameCanvas"));
         <GameCanvas />
       </Suspense>
 
-      <div className="game-footer">
-        <span>A-D / ← → ESQUIVAR · W / ↑ TURBO · ESPACIO DISPARA</span>
-        <span>SUPERVIVE. ACELERA. SOBREVIVE.</span>
-      </div>
-
     </main>
   );
 }
