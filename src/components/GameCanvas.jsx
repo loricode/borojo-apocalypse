@@ -14,15 +14,35 @@ import Effects from "../game/Effects";
 import useDeviceQuality from "../game/useDeviceQuality";
 import PerfOverlay, { PERF_ENABLED } from "../game/PerfOverlay";
 
-function FollowCamera({ controls }) {
+const BASE_FOV = 60;   // vertical, en pantallas apaisadas
+const MAX_FOV = 75;    // tope en vertical (móvil): más deforma la imagen
 
+function FollowCamera({ controls }) {
+  const aspect = useRef(0);
+  const narrow = useRef(0); // 0 = apaisada, 1 = móvil en vertical
 
   // Cámara en tercera persona, detrás y un poco por encima del corredor
   useFrame(({ camera }, delta) => {
+    // En vertical el ángulo horizontal se queda muy estrecho y el corredor
+    // salía de cuadro en los extremos: se abre el FOV para mantener el ancho
+    // de visión, y la cámara sigue más (y más rápido) al corredor de lado.
+    if (camera.aspect !== aspect.current) {
+      aspect.current = camera.aspect;
+      const keepWidth =
+        2 * Math.atan(Math.tan((BASE_FOV / 2) * (Math.PI / 180)) / camera.aspect) * (180 / Math.PI);
+      camera.fov = Math.min(MAX_FOV, Math.max(BASE_FOV, keepWidth));
+      camera.updateProjectionMatrix();
+      narrow.current = Math.min(1, Math.max(0, (1 - camera.aspect) / 0.5));
+    }
+
+    const t = narrow.current;
+    const follow = 0.6 + 0.25 * t;     // 0.6 apaisada -> 0.85 vertical
+    const look = 0.5 + 0.3 * t;        // giro hacia el centro de la calle
     const x = controls.current.playerX;
     const k = Math.min(1, delta * 3);
+    const kx = Math.min(1, delta * (3 + 7 * t));
 
-    camera.position.x += (x * 0.6 - camera.position.x) * k;
+    camera.position.x += (x * follow - camera.position.x) * kx;
     camera.position.y += (3.4 - camera.position.y) * k;
     camera.position.z += (6.2 - camera.position.z) * k;
 
@@ -35,7 +55,7 @@ function FollowCamera({ controls }) {
       camera.position.y += (Math.random() - 0.5) * a;
     }
 
-    camera.lookAt(x * 0.5, 1.1, -7);
+    camera.lookAt(x * look, 1.1, -7);
   });
 
   return null;
@@ -214,11 +234,8 @@ export default function GameCanvas() {
       </div>
 
       <div className="live-hud">
-        <span>VELOCIDAD: {hud.speed} KM/H</span>
-        <span>PUNTOS: {hud.score}</span>
-        <span>DISTANCIA: {hud.distance} M</span>
-        <span>PROYECTILES: {hud.missiles}</span>
-        <span>ZOMBIES: {hud.kills}</span>
+        <span>RECORRIDO: {(hud.distance / 1000).toFixed(2)} KM</span>
+        <span>ZOMBIES ANIQUILADOS: {hud.kills}</span>
       </div>
     </>
   );

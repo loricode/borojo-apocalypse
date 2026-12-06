@@ -16,71 +16,6 @@ body {
   position: relative;
 }
 
-.game-header {
-  position: absolute;
-  z-index: 5;
-  top: 20px;
-  left: 25px;
-  right: 25px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  pointer-events: none;
-}
-
-.game-logo {
-  font-size: 22px;
-  font-weight: 900;
-  letter-spacing: 3px;
-}
-
-.game-logo span {
-  color: #00eaff;
-}
-
-.online-status {
-  font-size: 11px;
-  letter-spacing: 2px;
-}
-
-.online-dot {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-right: 8px;
-  background: #00ff9d;
-  border-radius: 50%;
-}
-
-.game-hud {
-  position: absolute;
-  top: 75px;
-  left: 25px;
-  z-index: 5;
-  display: flex;
-  gap: 15px;
-  pointer-events: none;
-}
-
-.hud-item {
-  padding: 12px 16px;
-  background: #07182bd9;
-  border: 1px solid #00cfff66;
-  border-radius: 8px;
-}
-
-.hud-item small {
-  display: block;
-  color: #80baca;
-  font-size: 9px;
-  margin-bottom: 5px;
-}
-
-.hud-item strong {
-  color: #00eaff;
-  font-size: 14px;
-}
-
 .game-container {
   width: 100%;
   height: 100%;
@@ -268,24 +203,6 @@ body {
 }
 
 @media (max-width: 600px) {
-  .game-logo {
-    font-size: 15px;
-  }
-
-  .game-hud {
-    left: 10px;
-    top: 65px;
-    gap: 5px;
-  }
-
-  .hud-item {
-    padding: 8px;
-  }
-
-  .hud-item strong {
-    font-size: 11px;
-  }
-
   .game-footer {
     font-size: 8px;
   }
@@ -318,6 +235,29 @@ body {
     gap: 5px;
   }
 }
+/* Móvil en horizontal: poca altura. El marcador va arriba a la derecha para
+   dejar la franja de abajo solo para el mando, y se quita el pie para bajar
+   los botones. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .live-hud {
+    top: max(10px, env(safe-area-inset-top));
+    bottom: auto;
+    left: auto;
+    right: max(16px, env(safe-area-inset-right));
+    flex-direction: column;
+    gap: 3px;
+    font-size: 10px;
+  }
+
+  .game-footer {
+    display: none;
+  }
+
+  .touch-controls {
+    bottom: max(14px, env(safe-area-inset-bottom));
+  }
+}
+
 /* ===== Pantalla de carga ===== */
 
 .loading-screen {

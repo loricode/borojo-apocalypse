@@ -13,33 +13,6 @@ const GameCanvas = lazy(() => import("./components/GameCanvas"));
   return (
     <main className="game-screen">
 
-      <header className="game-header">
-        <div className="game-logo">
-          BOROJO <span>APOCALYPSE</span>
-        </div>
-
-        <div className="online-status">
-          <span className="online-dot" />
-          MODO DEMOSTRACIÓN
-        </div>
-      </header>
-
-      <section className="game-hud">
-        <div className="hud-item">
-          <small>VELOCIDAD</small>
-          <strong>120 KM/H</strong>
-        </div>
-
-        <div className="hud-item">
-          <small>ENERGÍA</small>
-          <strong>100%</strong>
-        </div>
-
-        <div className="hud-item">
-          <small>ESCUDO</small>
-          <strong>ACTIVO</strong>
-        </div>
-      </section>
       {/* Mientras se descarga el código del juego */}
       <Suspense fallback={<LoadingScreen />}>
         <GameCanvas />
